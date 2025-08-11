@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Gerador de QR com Cursor Animado</title>
+<style>
+  :root{
+    --bg:#0f1724;
+    --card:#0b1220;
+    --accent:#06b6d4;
+    --glass: rgba(255,255,255,0.03);
+  }
+  body{
+    margin:0;
+    font-family: Inter, system-ui, Arial, sans-serif;
+    background-image: url(https://www.grupoalgar.com.br/wp-content/uploads/2019/11/mercado-de-tecnologia-1024x576.jpg);
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+    color:#e6eef6;
+    min-height:100vh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:3rem;
+  }
+
+  .app {
+    width:min(920px,95%);
+    background: rgba(11, 18, 32, 0.7);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius:14px;
+    box-shadow: 0 10px 30px rgba(2,6,23,0.6);
+    padding:1.6rem;
+    display:grid;
+    grid-template-columns: 1fr 360px;
+    gap:1.2rem;
+  }
+
+  .controls input[type="text"]{
+    width:100%;
+    padding:0.75rem 1rem;
+    border-radius:8px;
+    border:1px solid rgba(255,255,255,0.06);
+    background:var(--glass);
+    color:inherit;
+    outline:none;
+    font-size:0.95rem;
+  }
+  .controls button{
+    margin-top:0.75rem;
+    padding:0.75rem 1rem;
+    border-radius:10px;
+    border:none;
+    background:linear-gradient(90deg,var(--accent), #0ea5a3);
+    color:#012;
+    font-weight:600;
+    cursor:pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .controls button:hover{
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(6, 182, 212, 0.4);
+    background:linear-gradient(90deg, #0891b2, var(--accent));
+  }
+
+  .controls button:active{
+    transform: translateY(0);
+    box-shadow: 0 4px 15px rgba(6, 182, 212, 0.3);
+  }
+
+  .preview{
+    padding:1rem;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius:10px;
+    background:rgba(255,255,255,0.02);
+    min-height:220px;
+  }
+
+  .cursor-prompt{
+    position: fixed;
+    left:0;
+    top:0;
+    pointer-events: none;
+    transform: translate(-50%, -150%);
+    z-index:9999;
+    display:flex;
+    align-items:center;
+    gap:0.6rem;
+    padding:0.45rem 0.7rem;
+    background: linear-gradient(180deg, rgba(10,14,20,0.9), rgba(12,18,26,0.85));
+    border-radius:999px;
+    font-size:0.92rem;
+    border:1px solid rgba(255,255,255,0.06);
+    backdrop-filter: blur(6px);
+    transition: transform 120ms ease;
+    box-shadow: 0 6px 22px rgba(2,6,23,0.6);
+    color: #dff9ff;
+    white-space:nowrap;
+    user-select:none;
+  }
+
+  .tech-icons{
+    display:flex;
+    gap:0.32rem;
+    align-items:center;
+  }
+
+  .tech-icons span{
+    font-size:1rem;
+    animation: floatTech 3s ease-in-out infinite;
+  }
+  .tech-icons span:nth-child(2){ animation-delay: 120ms; }
+  .tech-icons span:nth-child(3){ animation-delay: 240ms; }
+
+  @keyframes floatTech{
+    0%,100%{ transform: translateY(0);}
+    50%{ transform: translateY(-6px);}
+  }
+
+  .cursor-prompt.active{
+    transform: translate(-50%, -190%) scale(1.05);
+  }
+
+  @media (max-width:880px){
+    .app{ grid-template-columns: 1fr; }
+    .cursor-prompt{ font-size:0.86rem; }
+  }
+</style>
+</head>
+<body>
+  <div class="app">
+    <div class="controls">
+      <h3>Gerador de QR</h3>
+      <input id="urlInput" type="text" placeholder="Cole o link (https://exemplo.com)">
+      <button id="generateBtn">Gerar QR</button>
+    </div>
+
+    <div class="preview" id="preview">
+      <div id="qrcode"></div>
+    </div>
+  </div>
+
+ 
+
+  <!-- Biblioteca QRCode.js -->
+  <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+
+<script>
+(function(){
+  const prompts = [
+    'Clique para gerar seu QR 🚀',
+    'Insira o link e gere seu QR',
+    'Criando QR com HTML · CSS · JS ⚡',
+    'QR Code pronto para compartilhar',
+    'Cole ou digite um link e gere'
+  ];
+
+  const cursor = document.getElementById('cursorPrompt');
+  const cursorText = document.getElementById('cursorText');
+  let idx = 0;
+  setInterval(()=> {
+    idx = (idx + 1) % prompts.length;
+    cursorText.textContent = prompts[idx];
+  }, 3200);
+
+  let mouseX = window.innerWidth / 2;
+  let mouseY = window.innerHeight / 2;
+  let currentX = mouseX;
+  let currentY = mouseY;
+  const ease = 0.18;
+
+  window.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    const el = document.elementFromPoint(mouseX, mouseY);
+    if(el && el.tagName === 'BUTTON') cursor.classList.add('active');
+    else cursor.classList.remove('active');
+  });
+
+  function animate(){
+    currentX += (mouseX - currentX) * ease;
+    currentY += (mouseY - currentY) * ease;
+    cursor.style.left = currentX + 'px';
+    cursor.style.top = currentY + 'px';
+    requestAnimationFrame(animate);
+  }
+  requestAnimationFrame(animate);
+
+  // Geração real do QR Code
+  const generateBtn = document.getElementById('generateBtn');
+  const urlInput = document.getElementById('urlInput');
+  const qrcodeContainer = document.getElementById('qrcode');
+
+  function generateQR(){
+    const url = urlInput.value.trim();
+    if(!url){
+      cursorText.textContent = 'Insira um link válido ✋';
+      setTimeout(()=> cursorText.textContent = prompts[idx], 1500);
+      return;
+    }
+    qrcodeContainer.innerHTML = '';
+    new QRCode(qrcodeContainer, {
+      text: url,
+      width: 250,
+      height: 250,
+      colorDark : "#000000",
+      colorLight : "#ffffff",
+      correctLevel : QRCode.CorrectLevel.H
+    });
+    cursorText.textContent = 'QR pronto 📱';
+    setTimeout(()=> cursorText.textContent = prompts[idx], 1800);
+  }
+
+  generateBtn.addEventListener('click', generateQR);
+  urlInput.addEventListener('keydown', (e) => {
+    if(e.key === 'Enter') generateQR();
+  });
+})();
+</script>
+</body>
+</html>
